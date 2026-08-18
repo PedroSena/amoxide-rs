@@ -36,17 +36,15 @@ impl ShellAdapter for Bash {
             } else {
                 format!("{}() {{ {}; }}", entry.name, body)
             }
+        } else if self.external_functions.contains(entry.name) {
+            format!(
+                "unset -f {} 2>/dev/null\nalias {}={}",
+                entry.name,
+                entry.name,
+                quote_cmd(entry.command)
+            )
         } else {
-            if self.external_functions.contains(entry.name) {
-                format!(
-                    "unset -f {} 2>/dev/null\nalias {}={}",
-                    entry.name,
-                    entry.name,
-                    quote_cmd(entry.command)
-                )
-            } else {
-                format!("alias {}={}", entry.name, quote_cmd(entry.command))
-            }
+            format!("alias {}={}", entry.name, quote_cmd(entry.command))
         }
     }
 

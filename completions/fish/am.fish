@@ -172,6 +172,7 @@ complete -c am -n "__fish_am_using_subcommand untrust" -s f -l forget -d 'Forget
 complete -c am -n "__fish_am_using_subcommand untrust" -s h -l help -d 'Print help'
 complete -c am -n "__fish_am_using_subcommand untrust" -s V -l version -d 'Print version'
 complete -c am -n "__fish_am_using_subcommand sync" -s q -l quiet -d 'Suppress info and warning messages (still unloads/loads aliases)'
+complete -c am -n "__fish_am_using_subcommand sync" -l defs -d 'Nushell only: emit dispatcher `def` code instead of the JSON alias table. Used by the cd hook, which can safely redefine commands; the `am` wrapper\'s own resync can\'t, so it never sets this'
 complete -c am -n "__fish_am_using_subcommand sync" -s h -l help -d 'Print help'
 complete -c am -n "__fish_am_using_subcommand sync" -s V -l version -d 'Print version'
 complete -c am -n "__fish_am_using_subcommand __update-check" -s h -l help -d 'Print help'

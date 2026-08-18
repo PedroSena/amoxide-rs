@@ -37,7 +37,9 @@ pub enum Message {
         description: Option<String>,
     },
     InitShell(Shell, bool),
-    Sync(Shell, bool),
+    /// `(shell, quiet, defs)` — `defs` requests nushell dispatcher code
+    /// instead of the JSON alias table; see `Commands::Sync` in `cli.rs`.
+    Sync(Shell, bool, bool),
     Context {
         verbose: bool,
     },

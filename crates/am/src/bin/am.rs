@@ -267,6 +267,7 @@ fn main() -> anyhow::Result<()> {
                 SetupTarget::Bash => amoxide::setup::run_setup(&Shell::Bash)?,
                 SetupTarget::Brush => amoxide::setup::run_setup(&Shell::Brush)?,
                 SetupTarget::Fish => amoxide::setup::run_setup(&Shell::Fish)?,
+                SetupTarget::Nushell => amoxide::setup::run_setup(&Shell::Nushell)?,
                 SetupTarget::Powershell => amoxide::setup::run_setup(&Shell::Powershell)?,
                 SetupTarget::Zsh => amoxide::setup::run_setup(&Shell::Zsh)?,
                 SetupTarget::Claude => {
@@ -412,7 +413,7 @@ fn main() -> anyhow::Result<()> {
             return Ok(());
         }
         Commands::Init { shell, force } => Message::InitShell(shell.clone(), *force),
-        Commands::Sync { shell, quiet } => Message::Sync(shell.clone(), *quiet),
+        Commands::Sync { shell, quiet, defs } => Message::Sync(shell.clone(), *quiet, *defs),
         Commands::Context { verbose } => Message::Context { verbose: *verbose },
         Commands::Var { action } => match action {
             VarAction::Set { scope, name, value } => Message::SetVar {

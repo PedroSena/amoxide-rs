@@ -382,6 +382,7 @@ Register-ArgumentCompleter -Native -CommandName 'am' -ScriptBlock {
         'am;sync' {
             [CompletionResult]::new('-q', '-q', [CompletionResultType]::ParameterName, 'Suppress info and warning messages (still unloads/loads aliases)')
             [CompletionResult]::new('--quiet', '--quiet', [CompletionResultType]::ParameterName, 'Suppress info and warning messages (still unloads/loads aliases)')
+            [CompletionResult]::new('--defs', '--defs', [CompletionResultType]::ParameterName, 'Nushell only: emit dispatcher `def` code instead of the JSON alias table. Used by the cd hook, which can safely redefine commands; the `am` wrapper''s own resync can''t, so it never sets this')
             [CompletionResult]::new('-h', '-h', [CompletionResultType]::ParameterName, 'Print help')
             [CompletionResult]::new('--help', '--help', [CompletionResultType]::ParameterName, 'Print help')
             [CompletionResult]::new('-V', '-V ', [CompletionResultType]::ParameterName, 'Print version')

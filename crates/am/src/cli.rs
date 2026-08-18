@@ -147,6 +147,11 @@ pub enum Commands {
         /// Suppress info and warning messages (still unloads/loads aliases).
         #[arg(short, long)]
         quiet: bool,
+        /// Nushell only: emit dispatcher `def` code instead of the JSON alias
+        /// table. Used by the cd hook, which can safely redefine commands;
+        /// the `am` wrapper's own resync can't, so it never sets this.
+        #[arg(long, hide = true)]
+        defs: bool,
         shell: Shell,
     },
 
@@ -163,6 +168,7 @@ pub enum SetupTarget {
     Bash,
     Brush,
     Fish,
+    Nushell,
     Powershell,
     Zsh,
     Claude,
@@ -407,6 +413,15 @@ mod tests {
         let cli = Cli::try_parse_from(["am", "setup", "claude"]).expect("should parse");
         match cli.command {
             Commands::Setup { target } => assert_eq!(target, SetupTarget::Claude),
+            _ => panic!("expected Commands::Setup"),
+        }
+    }
+
+    #[test]
+    fn setup_subcommand_parses_nushell_target() {
+        let cli = Cli::try_parse_from(["am", "setup", "nushell"]).expect("should parse");
+        match cli.command {
+            Commands::Setup { target } => assert_eq!(target, SetupTarget::Nushell),
             _ => panic!("expected Commands::Setup"),
         }
     }

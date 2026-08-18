@@ -319,7 +319,7 @@ _arguments "${_arguments_options[@]}" : \
 '--help[Print help (see more with '\''--help'\'')]' \
 '-V[Print version]' \
 '--version[Print version]' \
-':shell:(bash brush fish powershell zsh)' \
+':shell:(bash brush fish nushell powershell zsh)' \
 && ret=0
 ;;
 (setup)
@@ -328,7 +328,7 @@ _arguments "${_arguments_options[@]}" : \
 '--help[Print help (see more with '\''--help'\'')]' \
 '-V[Print version]' \
 '--version[Print version]' \
-':target:(bash brush fish powershell zsh claude)' \
+':target:(bash brush fish nushell powershell zsh claude)' \
 && ret=0
 ;;
 (context)
@@ -443,11 +443,12 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-q[Suppress info and warning messages (still unloads/loads aliases)]' \
 '--quiet[Suppress info and warning messages (still unloads/loads aliases)]' \
+'--defs[Nushell only\: emit dispatcher \`def\` code instead of the JSON alias table. Used by the cd hook, which can safely redefine commands; the \`am\` wrapper'\''s own resync can'\''t, so it never sets this]' \
 '-h[Print help]' \
 '--help[Print help]' \
 '-V[Print version]' \
 '--version[Print version]' \
-':shell:(bash brush fish powershell zsh)' \
+':shell:(bash brush fish nushell powershell zsh)' \
 && ret=0
 ;;
 (__update-check)

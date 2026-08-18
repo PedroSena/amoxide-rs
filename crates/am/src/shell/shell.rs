@@ -55,6 +55,7 @@ impl Shell {
             Shell::Zsh => Box::new(super::zsh::Zsh::new(external_functions, external_aliases)),
             Shell::Bash => Box::new(super::bash::Bash::new(external_functions, external_aliases)),
             Shell::Brush => Box::from(super::brush::Brush),
+            Shell::Nushell => Box::from(super::nushell::Nushell),
             Shell::Powershell => Box::from(super::powershell::PowerShell),
         }
     }
@@ -68,7 +69,7 @@ impl Display for Shell {
             // Shell::Elvish => write!(f, "elvish"),
             Shell::Fish => write!(f, "fish"),
             // Shell::Ksh => write!(f, "ksh"),
-            // Shell::Nushell => write!(f, "nushell"),
+            Shell::Nushell => write!(f, "nushell"),
             // Shell::Posix => write!(f, "posix"),
             Shell::Powershell => write!(f, "powershell"),
             // Shell::Xonsh => write!(f, "xonsh"),

@@ -1,6 +1,5 @@
 ---
 source: crates/am/tests/snapshots.rs
-assertion_line: 163
 expression: output
 ---
 function global:gs { git status @args }
@@ -450,6 +449,7 @@ Register-ArgumentCompleter -Native -CommandName 'am' -ScriptBlock {
         'am;sync' {
             [System.Management.Automation.CompletionResult]::new('-q', '-q', [System.Management.Automation.CompletionResultType]::ParameterName, 'Suppress info and warning messages (still unloads/loads aliases)')
             [System.Management.Automation.CompletionResult]::new('--quiet', '--quiet', [System.Management.Automation.CompletionResultType]::ParameterName, 'Suppress info and warning messages (still unloads/loads aliases)')
+            [System.Management.Automation.CompletionResult]::new('--defs', '--defs', [System.Management.Automation.CompletionResultType]::ParameterName, 'Nushell only: emit dispatcher `def` code instead of the JSON alias table. Used by the cd hook, which can safely redefine commands; the `am` wrapper''s own resync can''t, so it never sets this')
             [System.Management.Automation.CompletionResult]::new('-h', '-h', [System.Management.Automation.CompletionResultType]::ParameterName, 'Print help')
             [System.Management.Automation.CompletionResult]::new('--help', '--help', [System.Management.Automation.CompletionResultType]::ParameterName, 'Print help')
             [System.Management.Automation.CompletionResult]::new('-V', '-V ', [System.Management.Automation.CompletionResultType]::ParameterName, 'Print version')

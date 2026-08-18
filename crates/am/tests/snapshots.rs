@@ -164,6 +164,25 @@ fn snapshot_init_powershell_simple_profile() {
 }
 
 #[test]
+fn snapshot_init_nushell_simple_profile() {
+    let config = profiles(indoc! {r#"
+        [[profiles]]
+        name = "default"
+        [profiles.aliases]
+        ll = "ls -lha"
+        gs = "git status"
+    "#});
+    let resolved = config.resolve_active_aliases(&["default"]);
+    let output = init_for_test(
+        &default_ctx(&Shell::Nushell),
+        &AliasSet::default(),
+        &resolved,
+        &SubcommandSet::new(),
+    );
+    insta::assert_snapshot!(output);
+}
+
+#[test]
 fn snapshot_init_bash_simple_profile() {
     let config = profiles(indoc! {r#"
         [[profiles]]
@@ -783,13 +802,52 @@ fn sync_tampered_returns_save_security_effect_and_excludes_project() {
     .with_cwd(dir.path().to_path_buf());
 
     // Smoke test: we don't care about stdout, just the effect list.
-    let res = update(&mut model, Message::Sync(Shell::Fish, true)).unwrap();
+    let res = update(&mut model, Message::Sync(Shell::Fish, true, false)).unwrap();
     assert!(
         res.effects
             .iter()
             .any(|e| matches!(e, amoxide::Effect::SaveSecurity)),
         "tampered file must trigger SaveSecurity effect"
     );
+}
+
+/// Wires `Message::Sync(..., defs: true)` all the way through `update()` and
+/// `SyncOutcome::render()` — the path the nushell cd hook actually drives —
+/// as opposed to `sync_outcome.rs`'s unit tests, which build a `SyncOutcome`
+/// directly and skip the `update()`/`Message` plumbing.
+#[test]
+fn sync_nushell_defs_through_update_emits_dispatcher_code() {
+    use amoxide::app_model::AppModel;
+    use amoxide::config::Config;
+    use amoxide::effects::Effect;
+    use amoxide::messages::Message;
+    use amoxide::update::update;
+
+    let mut config = Config::default();
+    config.aliases.insert(
+        AliasName::from("gs"),
+        TomlAlias::Command("git status".into()),
+    );
+    let mut model = AppModel::new(config, ProfileConfig::default());
+
+    let result = update(&mut model, Message::Sync(Shell::Nushell, true, true)).unwrap();
+    let Some(Effect::RenderSync(outcome)) = result
+        .effects
+        .into_iter()
+        .find(|e| matches!(e, Effect::RenderSync(_)))
+    else {
+        panic!("expected a RenderSync effect");
+    };
+
+    let lines = outcome.render(&model.config.logging);
+    let code: String = lines
+        .into_iter()
+        .filter_map(|e| match e {
+            amoxide::Echo::Line(s) => Some(s),
+            amoxide::Echo::Silent => None,
+        })
+        .collect();
+    assert!(code.contains("def --wrapped --env gs [...rest: string] {"));
 }
 
 #[cfg(feature = "test-util")]

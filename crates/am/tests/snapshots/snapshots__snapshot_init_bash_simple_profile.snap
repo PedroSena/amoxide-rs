@@ -1,6 +1,5 @@
 ---
 source: crates/am/tests/snapshots.rs
-assertion_line: 182
 expression: output
 ---
 alias gs="git status"
@@ -805,7 +804,7 @@ _am() {
             return 0
             ;;
         am__subcmd__init)
-            opts="-f -h -V --force --help --version bash brush fish powershell zsh"
+            opts="-f -h -V --force --help --version bash brush fish nushell powershell zsh"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1035,7 +1034,7 @@ _am() {
             return 0
             ;;
         am__subcmd__setup)
-            opts="-h -V --help --version bash brush fish powershell zsh claude"
+            opts="-h -V --help --version bash brush fish nushell powershell zsh claude"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1085,7 +1084,7 @@ _am() {
             return 0
             ;;
         am__subcmd__sync)
-            opts="-q -h -V --quiet --help --version bash brush fish powershell zsh"
+            opts="-q -h -V --quiet --defs --help --version bash brush fish nushell powershell zsh"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0

@@ -1,0 +1,108 @@
+---
+source: crates/am/tests/snapshots.rs
+expression: output
+---
+$env._AM_NU_ALIASES = ($env._AM_NU_ALIASES? | default {} | upsert "gs" "git status")
+$env._AM_NU_ALIASES = ($env._AM_NU_ALIASES? | default {} | upsert "ll" "ls -lha")
+$env._AM_ALIASES = "gs|22db469,ll|619d266"
+hide-env -i _AM_SUBCOMMANDS
+def --wrapped --env gs [...rest: string] {
+    let cmd = ($env._AM_NU_ALIASES? | default {} | get -o "gs")
+    if $cmd == null {
+        run-external "gs" ...$rest
+    } else {
+        let words = ($cmd | split row " ")
+        run-external ($words | first) ...($words | skip 1) ...$rest
+    }
+}
+def --wrapped --env ll [...rest: string] {
+    let cmd = ($env._AM_NU_ALIASES? | default {} | get -o "ll")
+    if $cmd == null {
+        run-external "ll" ...$rest
+    } else {
+        let words = ($cmd | split row " ")
+        run-external ($words | first) ...($words | skip 1) ...$rest
+    }
+}
+# am wrapper: sync after mutations
+#
+# Nushell can't redefine commands from a hook or from inside this very
+# function body (anything `def`'d there is thrown away once it returns), so
+# unlike the other shells this wrapper never regenerates the per-name dispatch
+# commands themselves — only the `_AM_NU_ALIASES` lookup table they read from.
+# `am sync nushell` prints that table as JSON for exactly this reason (see
+# `sync_outcome.rs`); every other shell gets shell-code text instead.
+#
+# A brand-new alias name (one that didn't exist the last time this config was
+# sourced) has no dispatcher yet and won't be callable until the next `cd`
+# (see `hook.nu`) or a shell restart — `__am_warn_new_dispatchers` below
+# prints a heads-up when that's the case, so it isn't a silent surprise.
+def --wrapped --env am [...rest: string] {
+    ^am ...$rest
+    let first = ($rest | get -o 0 | default "")
+    let second = ($rest | get -o 1 | default "")
+    if $first in ["add" "a" "remove" "r" "trust" "tui" "t"] {
+        $env._AM_NU_ALIASES = (^am sync nushell | from json)
+        __am_warn_new_dispatchers
+    } else if $first in ["use" "u" "untrust"] {
+        $env._AM_NU_ALIASES = (^am sync --quiet nushell | from json)
+    } else if ($first in ["var" "v"]) and ($second in ["set" "unset"]) {
+        $env._AM_NU_ALIASES = (^am sync nushell | from json)
+        __am_warn_new_dispatchers
+    } else if $first in ["profile" "p"] {
+        if $second in ["use" "u"] {
+            $env._AM_NU_ALIASES = (^am sync --quiet nushell | from json)
+        } else if $second in ["add" "a" "remove" "r"] {
+            $env._AM_NU_ALIASES = (^am sync nushell | from json)
+            __am_warn_new_dispatchers
+        }
+    }
+}
+
+# Names in `_AM_NU_ALIASES` with no matching dispatcher `def` yet — added
+# since this config was last sourced/refreshed, so calling them right now
+# would just run a real external command of the same name (or fail), not the
+# alias. Only `cd` (via `hook.nu`) or re-sourcing can create the dispatcher.
+def __am_missing_dispatchers [] {
+    let known = ($env._AM_NU_ALIASES? | default {} | columns)
+    let defined = (scope commands | get name)
+    $known | where {|n| not ($n in $defined) } | sort
+}
+
+def __am_warn_new_dispatchers [] {
+    let missing = (__am_missing_dispatchers)
+    if not ($missing | is-empty) {
+        let names = ($missing | str join ", ")
+        print $"am: ($names) will be available after your next `cd` \(or shell restart\)."
+    }
+}
+
+# am cd hook: refresh dispatch commands on directory change
+#
+# Nushell throws away anything `def`'d or `source`'d from inside a hook
+# closure the moment it returns (see `shell::nushell`), so a single closure
+# hook can never redefine the per-alias dispatch commands. But nushell
+# evaluates each entry in a hook *list* as its own independent parse-and-run
+# step — so a two-entry list, where the first entry writes a file and the
+# second `source`s it, really does let the second entry see what the first
+# just wrote (verified against nushell 0.109). That's what lets a brand-new
+# alias name become callable on the next `cd`, without restarting the shell.
+#
+# Guarded so re-sourcing this config (without restarting nushell) doesn't
+# pile up duplicate hook entries that would redo the same work on every `cd`.
+let __am_hook_wired = (try {
+    $env.config.hooks.env_change.PWD?
+    | default []
+    | any {|h| ($h | get -o code | default "") | str contains "nu-dispatch.nu" }
+} catch { false })
+
+if not $__am_hook_wired {
+    $env.config.hooks.env_change.PWD = (
+        $env.config.hooks.env_change.PWD?
+        | default []
+        | append [
+            { code: "^am sync --defs nushell | save -f ~/.cache/amoxide/nu-dispatch.nu" }
+            { code: "source ~/.cache/amoxide/nu-dispatch.nu" }
+        ]
+    )
+}

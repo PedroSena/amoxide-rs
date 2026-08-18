@@ -5,7 +5,7 @@ pub enum Shell {
     // Elvish,
     Fish,
     // Ksh,
-    // Nushell,
+    Nushell,
     // Posix,
     Powershell,
     // Xonsh,

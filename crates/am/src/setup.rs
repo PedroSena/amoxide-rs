@@ -50,6 +50,20 @@ fn shell_config(shell: &Shell) -> (PathBuf, &'static str) {
             let home = crate::dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
             (home.join(".zshrc"), r#"eval "$(am init zsh)""#)
         }
+        Shell::Nushell => {
+            let mut path = dirs_lite::config_dir().unwrap_or_else(|| PathBuf::from(".config"));
+            path.push("nushell/config.nu");
+            // Nushell resolves `source`'s target at parse time, so it can
+            // never see code generated earlier in the same run — this writes
+            // the init script to a fixed path first, then sources whatever
+            // was there *before* this line ran (see `ensure_nushell_cache_file`
+            // for why that file must already exist the very first time).
+            (
+                path,
+                "am init nushell | save -f ~/.cache/amoxide/nu-init.nu\n\
+                 source ~/.cache/amoxide/nu-init.nu",
+            )
+        }
         Shell::Powershell => {
             let path = detect_powershell_profile().unwrap_or_else(|| {
                 let home = crate::dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
@@ -70,6 +84,13 @@ fn reload_hint(shell: &Shell, profile_path: &std::path::Path) -> String {
         Shell::Bash | Shell::Brush => format!("Run: source {path}"),
         Shell::Fish => format!("Run: source {path}"),
         Shell::Zsh => format!("Run: source {path}"),
+        Shell::Nushell => format!(
+            "Run: source {path}\n\n\
+            The very first time, you'll need to restart nushell twice: \
+            nushell can't source code it just generated in the same run, \
+            so the first restart only primes the cache and the second \
+            picks up your actual aliases."
+        ),
         Shell::Powershell => format!(
             "Reload your profile:\n\n  . \"{path}\"\n\n\
             If you get a \"running scripts is disabled\" error, run this first:\n\n  \
@@ -78,8 +99,27 @@ fn reload_hint(shell: &Shell, profile_path: &std::path::Path) -> String {
     }
 }
 
+/// Nushell resolves `source`'s target at parse time, so `~/.cache/amoxide/nu-init.nu`
+/// must already exist before nushell's config sources it the very first time —
+/// otherwise the config itself fails to parse, before it gets a chance to
+/// (re)generate that file for next time. An empty placeholder is enough.
+fn ensure_nushell_cache_file() -> anyhow::Result<()> {
+    let home = crate::dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
+    let path = home.join(".cache/amoxide/nu-init.nu");
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    if !path.exists() {
+        std::fs::write(&path, "")?;
+    }
+    Ok(())
+}
+
 /// Run the interactive setup for the given shell.
 pub fn run_setup(shell: &Shell) -> anyhow::Result<()> {
+    if matches!(shell, Shell::Nushell) {
+        ensure_nushell_cache_file()?;
+    }
     let (profile_path, init_line) = shell_config(shell);
     run_setup_inner(
         shell,
@@ -649,6 +689,31 @@ mod tests {
 
         let content = std::fs::read_to_string(&profile).unwrap();
         assert!(content.contains("am init bash"), "got: {content}");
+    }
+
+    /// `SetupTarget::Nushell` maps to `Shell::Nushell` in `bin/am.rs`'s
+    /// `Commands::Setup` match — this exercises `shell_config`'s nushell arm
+    /// end to end through `run_setup_inner`, the same way the other shells'
+    /// tests do, so a future regression there isn't silent.
+    #[test]
+    fn setup_nushell_adds_two_step_bootstrap_on_yes() {
+        let dir = tempfile::tempdir().unwrap();
+        let profile = dir.path().join("config.nu");
+        std::fs::write(&profile, "# existing config\n").unwrap();
+
+        let (_, init_line) = shell_config(&Shell::Nushell);
+        let mut reader = Cursor::new(b"y\n".to_vec());
+        run_setup_inner(&Shell::Nushell, &profile, init_line, &mut reader).unwrap();
+
+        let content = std::fs::read_to_string(&profile).unwrap();
+        assert!(
+            content.contains("am init nushell | save -f"),
+            "got: {content}"
+        );
+        assert!(
+            content.contains("source ~/.cache/amoxide/nu-init.nu"),
+            "got: {content}"
+        );
     }
 
     /// File doesn't exist, user says "y" to create, but then EOF for add prompt.

@@ -2,6 +2,7 @@ pub(crate) mod bash;
 mod brush;
 mod fish;
 mod nix;
+pub(crate) mod nushell;
 mod powershell;
 #[allow(clippy::module_inception)]
 mod shell;
@@ -11,6 +12,7 @@ pub(crate) mod zsh;
 pub use brush::*;
 pub use fish::*;
 pub use nix::*;
+pub use nushell::*;
 pub use powershell::*;
 pub use shell::*;
 pub use shell_enum::Shell;

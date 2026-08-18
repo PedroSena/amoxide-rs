@@ -6,10 +6,12 @@ const WRAPPER_BASH: &str = include_str!("shell_wrappers/wrapper.bash");
 const WRAPPER_FISH: &str = include_str!("shell_wrappers/wrapper.fish");
 const WRAPPER_ZSH: &str = include_str!("shell_wrappers/wrapper.zsh");
 const WRAPPER_PS1: &str = include_str!("shell_wrappers/wrapper.ps1");
+const WRAPPER_NU: &str = include_str!("shell_wrappers/wrapper.nu");
 const HOOK_BASH: &str = include_str!("shell_wrappers/hook.bash");
 const HOOK_FISH: &str = include_str!("shell_wrappers/hook.fish");
 const HOOK_ZSH: &str = include_str!("shell_wrappers/hook.zsh");
 const HOOK_PS1: &str = include_str!("shell_wrappers/hook.ps1");
+const HOOK_NU: &str = include_str!("shell_wrappers/hook.nu");
 const COMPLETIONS_FISH: &str = include_str!(concat!(env!("OUT_DIR"), "/am.fish"));
 const COMPLETIONS_ZSH: &str = include_str!(concat!(env!("OUT_DIR"), "/_am"));
 // PowerShell completions use `using namespace` which can't be inside Invoke-Expression.
@@ -44,6 +46,14 @@ pub fn generate_init(
 
     let mut output = diff.render(shell_impl.as_ref());
 
+    // Nushell only: static per-name dispatch commands. Nushell can't
+    // redefine commands reactively (see `shell::nushell`), so these are
+    // regenerated fresh on every `am init nushell` run instead of being
+    // emitted incrementally like every other shell's aliases.
+    if matches!(ctx.shell, Shell::Nushell) {
+        crate::shell::nushell::append_dispatchers(&mut output, &diff);
+    }
+
     // Wrapper function + cd hook + completions.
     if !output.is_empty() {
         output.push('\n');
@@ -65,6 +75,7 @@ fn am_wrapper(shell: &Shell) -> String {
     match shell {
         Shell::Bash | Shell::Brush => shell_script(WRAPPER_BASH, shell),
         Shell::Fish => shell_script(WRAPPER_FISH, shell),
+        Shell::Nushell => shell_script(WRAPPER_NU, shell),
         Shell::Powershell => shell_script(WRAPPER_PS1, shell),
         Shell::Zsh => shell_script(WRAPPER_ZSH, shell),
     }
@@ -74,6 +85,7 @@ fn cd_hook_setup(shell: &Shell) -> String {
     match shell {
         Shell::Bash | Shell::Brush => shell_script(HOOK_BASH, shell),
         Shell::Fish => shell_script(HOOK_FISH, shell),
+        Shell::Nushell => shell_script(HOOK_NU, shell),
         Shell::Powershell => shell_script(HOOK_PS1, shell),
         Shell::Zsh => shell_script(HOOK_ZSH, shell),
     }
@@ -85,6 +97,8 @@ fn completions(shell: &Shell) -> String {
             include_str!(concat!(env!("OUT_DIR"), "/am.bash")).to_string()
         }
         Shell::Fish => COMPLETIONS_FISH.to_string(),
+        // Deferred to a follow-up slice.
+        Shell::Nushell => String::new(),
         Shell::Powershell => powershell_completions(),
         Shell::Zsh => COMPLETIONS_ZSH.to_string(),
     }
@@ -362,6 +376,47 @@ mod tests {
         assert!(output.contains("__am_hook"));
         assert!(output.contains("__am_prev_dir"));
         assert!(output.contains("am sync bash"));
+    }
+
+    #[test]
+    fn test_nushell_init_contains_dispatchers() {
+        let aliases = test_aliases();
+        let output = init_for_test(
+            &default_ctx(&Shell::Nushell),
+            &AliasSet::default(),
+            &aliases,
+            &SubcommandSet::new(),
+        );
+        assert!(output.contains("def --wrapped --env gs [...rest: string] {"));
+        assert!(output.contains("def --wrapped --env ll [...rest: string] {"));
+        assert!(output.contains(r#"upsert "gs" "git status""#));
+        assert!(output.contains(r#"upsert "ll" "ls -lha""#));
+    }
+
+    #[test]
+    fn test_nushell_init_contains_wrapper() {
+        let aliases = test_aliases();
+        let output = init_for_test(
+            &default_ctx(&Shell::Nushell),
+            &AliasSet::default(),
+            &aliases,
+            &SubcommandSet::new(),
+        );
+        assert!(output.contains("def --wrapped --env am [...rest: string] {"));
+        assert!(output.contains("am sync nushell"));
+    }
+
+    #[test]
+    fn test_nushell_init_contains_cd_hook() {
+        let aliases = test_aliases();
+        let output = init_for_test(
+            &default_ctx(&Shell::Nushell),
+            &AliasSet::default(),
+            &aliases,
+            &SubcommandSet::new(),
+        );
+        assert!(output.contains("env_change.PWD"));
+        assert!(output.contains("am sync --defs nushell"));
     }
 
     #[test]

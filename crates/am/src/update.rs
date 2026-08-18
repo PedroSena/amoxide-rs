@@ -744,7 +744,7 @@ pub fn update(model: &mut AppModel, message: Message) -> Result<UpdateResult, Up
             ));
             Ok(UpdateResult::effect(Effect::Print(output)))
         }
-        Message::Sync(shell, quiet) => {
+        Message::Sync(shell, quiet, defs) => {
             let prev_aliases = std::env::var(env_vars::AM_ALIASES).ok();
             let prev_subs = std::env::var(env_vars::AM_SUBCOMMANDS).ok();
             let prev_project_path = std::env::var(env_vars::AM_PROJECT_PATH).ok();
@@ -841,6 +841,7 @@ pub fn update(model: &mut AppModel, message: Message) -> Result<UpdateResult, Up
             let mut builder = SyncOutcome::builder(shell, model.config.shell.clone(), quiet)
                 .transition(transition)
                 .diff(diff)
+                .defs(defs)
                 .path_update(path_update);
             for warning in security_warnings {
                 builder = builder.security_warning(warning);
